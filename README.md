@@ -23,7 +23,7 @@ Most AI remediation tools ask a large language model to **write** the fix. CybRe
 | Who writes the fix | A **deterministic engine** (rules and syntax analysis). The same input always gives the same script. |
 | What the AI does | Adds **advice as comments** in the script (once per finding). It never writes or rewrites the fix. |
 | When a fix is not safe | You get a **remediation guide** instead of a patch. A `.patch` file is only provided when it has been validated in memory (applied, syntax-checked, vulnerability neutralised). |
-| Your repository | CybRelay **never** connects to, clones, or writes to your repository. No branch, no commit, no pull request. You (or your agent) review and apply. |
+| Your repository | Through MCP, CybRelay does not clone your repository: your agent sends the content. Your agent applies the fix — after your review, or **automatically, without human validation, if you choose** (your decision and responsibility). In the CybRelay web app, with your GitHub integration (Pro, Enterprise plans), CybRelay can open a merge request; it never merges and never deploys to production. |
 | Your existing scanners | CybRelay **reads their reports** (SARIF, Trivy, Snyk, SonarQube, Checkmarx, OWASP ZAP, Nessus, PDF), removes duplicates and prioritises P1 → P4. It does not replace them. |
 | Data | Hosted in the EU (Google Cloud, Belgium). Only the useful code excerpt is sent to the AI, with secrets masked. Content purged **48 hours** after each analysis. No customer code used to train models. |
 | Price | **Credits**, no per-developer seats. Free plan with 50 credits. |
@@ -51,14 +51,22 @@ Facts below come from each vendor's public documentation (links). They describe 
 
 | Tool | How the fix is produced | Delivery |
 |---|---|---|
-| **CybRelay** | Deterministic engine; AI adds comments only; guide when no safe fix | Bash / Python script, validated `.patch` when possible; nothing pushed to your repo |
+| **CybRelay** | Deterministic engine; AI adds comments only; guide when no safe fix | Bash / Python script, validated `.patch` when possible; applied by you, your CI or your agent (fully automatable); optional GitHub merge request (web app, Pro / Enterprise) |
 | GitHub Copilot Autofix | LLM-generated from the code-scanning alert ([GitHub docs](https://docs.github.com/en/code-security/concepts/code-scanning/autofix-for-code-scanning)) | Suggested change / pull request in GitHub |
 | Snyk Agent Fix | LLM with Snyk's database of expert fixes as context ([Snyk docs](https://docs.snyk.io/scan-with-snyk/snyk-code/manage-code-vulnerabilities/fix-code-vulnerabilities-automatically)) | In the IDE / pull request |
 | Semgrep Autofix | LLM using Semgrep context and guidance ([Semgrep docs](https://semgrep.dev/docs/semgrep-assistant/overview)) | Pull-request comment / draft PR |
 | Corgea | AI-native platform generating fixes ([GitHub Marketplace](https://github.com/marketplace/corgea)) | Pull requests or patches |
 | Pixee | Deterministic codemods for known patterns, LLM for the rest ([Pixee docs](https://docs.pixee.ai/platform/remediation)) | Pull requests |
 
-**In short:** if you want an AI to write and push code to your repository, the tools above do that. If you want **reproducible fixes written by an engine, reviewed by a human, with the AI kept in an advisory role and nothing pushed for you**, that is what CybRelay is built for.
+**In short:** the tools above ask an AI to write the fix. CybRelay gives you **reproducible fixes written by a deterministic engine**, with the AI kept in an advisory role — and **you choose how far to automate**.
+
+### Automated remediation, fully automatable
+
+1. **Review by your team:** read the script, then run it (dry-run, apply, tests, automatic rollback).
+2. **GitHub merge request opened by CybRelay** (web app, Pro and Enterprise plans): you merge when you decide.
+3. **Automatic application, without human validation if you choose:** your CI pipeline (API v1) or your AI agent (this MCP server) fetches the fix and applies it itself. This is your decision and your responsibility ([terms, article 3.4](https://cybrelay.com/legal/terms#article-3-4)).
+
+For a large project: one automatic pass over the whole report, then a flaw-by-flaw review. CybRelay itself never merges and never deploys to production.
 
 ---
 
@@ -145,7 +153,7 @@ Check that the server is up: `https://api.cybrelay.com/api/mcp/healthz`.
 | `analyze_file` | Analyses content **sent by the agent**: a source file or a scanner report (SARIF, Trivy, Snyk, SonarQube, Checkmarx, ZAP…). No repository is cloned. Identical content already analysed is not charged twice. | min(5, unique findings) + 1 credit per unique finding; 1 credit if nothing is found |
 | `list_vulnerabilities` | Lists the findings stored in your workspace, sorted by priority; filters by project, analysis, severity, priority. | Free |
 | `get_scan_status` | Status and summary of an analysis (severities, priorities, SHA-256 of the analysed file). | Free |
-| `get_remediation_patch` | Returns the remediation script of a finding (Bash or Python), and a validated `.patch` when you send the current file. **Applies nothing.** | Free (included in the analysis) |
+| `get_remediation_patch` | Returns the remediation script of a finding (Bash or Python), and a validated `.patch` when you send the current file. The tool applies nothing itself: **your agent can apply it**, after review or automatically. | Free (included in the analysis) |
 | `trigger_pipeline_scan`, `apply_remediation_patch` | Former names of `analyze_file` and `get_remediation_patch`, kept for compatibility. | — |
 
 ### Example prompts

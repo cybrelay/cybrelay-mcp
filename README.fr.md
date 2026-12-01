@@ -23,7 +23,7 @@ La plupart des outils de remédiation par IA demandent à un grand modèle de la
 | Qui écrit la correction | Un **moteur déterministe** (règles et analyse syntaxique). La même entrée donne toujours le même script. |
 | Rôle de l'IA | Elle ajoute des **conseils en commentaires** dans le script (une fois par faille). Elle n'écrit ni ne réécrit jamais la correction. |
 | Quand une correction n'est pas sûre | Vous recevez un **guide de correction** au lieu d'un patch. Un fichier `.patch` n'est fourni que s'il a été validé en mémoire (appliqué, vérifié syntaxiquement, faille neutralisée). |
-| Votre dépôt | CybRelay ne se connecte **jamais** à votre dépôt, ne le clone pas et n'y écrit rien. Pas de branche, pas de commit, pas de pull request. Vous (ou votre agent) relisez et appliquez. |
+| Votre dépôt | Par le MCP, CybRelay ne clone pas votre dépôt : votre agent envoie le contenu. Votre agent applique la correction — après votre relecture, ou **automatiquement, sans validation humaine, si vous le choisissez** (votre décision et votre responsabilité). Dans l'application web CybRelay, avec votre intégration GitHub (offres Pro et Entreprise), CybRelay peut ouvrir une demande de fusion ; il ne fusionne jamais et ne déploie jamais en production. |
 | Vos scanners actuels | CybRelay **lit leurs rapports** (SARIF, Trivy, Snyk, SonarQube, Checkmarx, OWASP ZAP, Nessus, PDF), regroupe les doublons et priorise de P1 à P4. Il ne les remplace pas. |
 | Données | Hébergement dans l'Union européenne (Google Cloud, Belgique). Seul l'extrait de code utile est envoyé à l'IA, secrets masqués. Contenu purgé **48 heures** après chaque analyse. Aucun code client utilisé pour entraîner des modèles. |
 | Prix | En **crédits**, sans facturation par développeur. Offre gratuite avec 50 crédits. |
@@ -51,14 +51,22 @@ Les informations ci-dessous viennent de la documentation publique de chaque édi
 
 | Outil | Comment la correction est produite | Livraison |
 |---|---|---|
-| **CybRelay** | Moteur déterministe ; l'IA ajoute seulement des commentaires ; guide quand aucune correction sûre n'existe | Script Bash / Python, `.patch` validé quand c'est possible ; rien n'est poussé dans votre dépôt |
+| **CybRelay** | Moteur déterministe ; l'IA ajoute seulement des commentaires ; guide quand aucune correction sûre n'existe | Script Bash / Python, `.patch` validé quand c'est possible ; appliqué par vous, votre CI ou votre agent (entièrement automatisable) ; demande de fusion GitHub en option (application web, Pro / Entreprise) |
 | GitHub Copilot Autofix | Générée par un LLM à partir de l'alerte ([documentation GitHub](https://docs.github.com/en/code-security/concepts/code-scanning/autofix-for-code-scanning)) | Suggestion / pull request dans GitHub |
 | Snyk Agent Fix | LLM, avec la base de corrections d'experts de Snyk comme contexte ([documentation Snyk](https://docs.snyk.io/scan-with-snyk/snyk-code/manage-code-vulnerabilities/fix-code-vulnerabilities-automatically)) | Dans l'IDE / pull request |
 | Semgrep Autofix | LLM, avec le contexte et les recommandations de Semgrep ([documentation Semgrep](https://semgrep.dev/docs/semgrep-assistant/overview)) | Commentaire de pull request / brouillon de PR |
 | Corgea | Plateforme « AI-native » qui génère les corrections ([GitHub Marketplace](https://github.com/marketplace/corgea)) | Pull requests ou patches |
 | Pixee | Transformations déterministes pour les cas connus, LLM pour le reste ([documentation Pixee](https://docs.pixee.ai/platform/remediation)) | Pull requests |
 
-**En résumé :** si vous voulez qu'une IA écrive du code et le pousse dans votre dépôt, les outils ci-dessus le font. Si vous voulez des **corrections reproductibles écrites par un moteur, relues par un humain, avec une IA qui reste conseillère et rien de poussé à votre place**, c'est pour cela que CybRelay est fait.
+**En résumé :** les outils ci-dessus demandent à une IA d'écrire la correction. CybRelay vous donne des **corrections reproductibles écrites par un moteur déterministe**, avec une IA qui reste conseillère — et **vous choisissez jusqu'où automatiser**.
+
+### Remédiation automatisée, entièrement automatisable
+
+1. **Relecture par votre équipe :** lisez le script, puis lancez-le (simulation, application, tests, annulation automatique).
+2. **Demande de fusion GitHub ouverte par CybRelay** (application web, offres Pro et Entreprise) : vous fusionnez quand vous le décidez.
+3. **Application automatique, sans validation humaine si vous le choisissez :** votre pipeline CI (API v1) ou votre agent IA (ce serveur MCP) récupère la correction et l'applique lui-même. C'est votre décision et votre responsabilité ([conditions, article 3.4](https://cybrelay.com/legal/terms#article-3-4)).
+
+Pour un grand projet : une passe automatique sur tout le rapport, puis une reprise faille par faille. CybRelay lui-même ne fusionne jamais et ne déploie jamais en production.
 
 ---
 
@@ -84,7 +92,7 @@ Les informations ci-dessous viennent de la documentation publique de chaque édi
 | `analyze_file` | Analyse le contenu **envoyé par l'agent** : un fichier de code ou un rapport de scanner (SARIF, Trivy, Snyk, SonarQube, Checkmarx, ZAP…). Aucun dépôt cloné. Un contenu déjà analysé n'est pas facturé deux fois. | min(5, failles uniques) + 1 crédit par faille unique ; 1 crédit si aucune faille |
 | `list_vulnerabilities` | Liste les failles enregistrées dans votre espace, triées par priorité ; filtres projet, analyse, gravité, priorité. | Gratuit |
 | `get_scan_status` | État et synthèse d'une analyse (gravités, priorités, empreinte SHA-256 du fichier analysé). | Gratuit |
-| `get_remediation_patch` | Renvoie le script de correction d'une faille (Bash ou Python), et un `.patch` validé si vous envoyez le fichier actuel. **N'applique rien.** | Gratuit (compris dans l'analyse) |
+| `get_remediation_patch` | Renvoie le script de correction d'une faille (Bash ou Python), et un `.patch` validé si vous envoyez le fichier actuel. L'outil n'applique rien lui-même : **votre agent peut l'appliquer**, après relecture ou automatiquement. | Gratuit (compris dans l'analyse) |
 | `trigger_pipeline_scan`, `apply_remediation_patch` | Anciens noms de `analyze_file` et `get_remediation_patch`, gardés pour compatibilité. | — |
 
 ---

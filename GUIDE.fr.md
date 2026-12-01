@@ -104,7 +104,7 @@ Vous recevez :
 - un **`.patch` validé** quand le moteur a pu l'appliquer en mémoire, vérifier la syntaxe et confirmer que la faille a disparu ;
 - sinon un **guide écrit** : aucun correctif risqué n'est produit.
 
-**CybRelay n'applique rien dans votre dépôt.** Aucune branche, aucun commit, aucune pull request n'est créé à votre place.
+**L'outil MCP n'applique rien lui-même.** Votre assistant applique la correction : après votre relecture, ou automatiquement si vous le choisissez (votre décision et votre responsabilité, [conditions article 3.4](https://cybrelay.com/legal/terms#article-3-4)).
 
 ## Étape 9 — Appliquer la correction sans risque
 

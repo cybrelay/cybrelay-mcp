@@ -104,7 +104,7 @@ You receive:
 - a **validated `.patch`** when the engine could apply it in memory, check the syntax and confirm the issue is gone;
 - otherwise a **written guide**: no risky patch is produced.
 
-**CybRelay applies nothing to your repository.** No branch, no commit, no pull request is created for you.
+**The MCP tool applies nothing itself.** Your assistant applies the fix: after your review, or automatically if you choose (your decision and responsibility, [terms article 3.4](https://cybrelay.com/legal/terms#article-3-4)).
 
 ## Step 9 — Apply the fix safely
 
